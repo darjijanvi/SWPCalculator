@@ -1,98 +1,176 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+ import React, { useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  Alert,
+} from "react-native";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function SWPCalculator() {
+  const [investment, setInvestment] = useState("");
+  const [withdrawal, setWithdrawal] = useState("");
+  const [rate, setRate] = useState("");
+  const [years, setYears] = useState("");
 
-export default function HomeScreen() {
+  const [finalValue, setFinalValue] = useState<string | null>(null);
+const [totalWithdrawn, setTotalWithdrawn] = useState<string | null>(null);
+
+  const calculateSWP = () => {
+    if (!investment || !withdrawal || !rate || !years) {
+      Alert.alert("Please fill all fields");
+      return;
+    }
+
+    let balance = parseFloat(investment);
+    let monthlyWithdrawal = parseFloat(withdrawal);
+    let annualRate = parseFloat(rate);
+    let totalMonths = parseInt(years) * 12;
+
+    let monthlyRate = annualRate / 12 / 100;
+    let totalW = 0;
+
+    for (let i = 0; i < totalMonths; i++) {
+      // interest
+      balance = balance + balance * monthlyRate;
+
+      // withdrawal
+      balance = balance - monthlyWithdrawal;
+
+      totalW += monthlyWithdrawal;
+
+      if (balance <= 0) {
+        balance = 0;
+        break;
+      }
+    }
+ setFinalValue(Number(balance).toFixed(2));
+setTotalWithdrawn(Number(totalW).toFixed(2));
+  };
+
+  const resetAll = () => {
+    setInvestment("");
+    setWithdrawal("");
+    setRate("");
+    setYears("");
+    setFinalValue(null);
+    setTotalWithdrawn(null);
+  };
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.title}>SWP Calculator</Text>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      <TextInput
+        style={styles.input}
+        placeholder="Initial Investment"
+        keyboardType="numeric"
+        value={investment}
+        onChangeText={setInvestment}
+      />
+
+      <TextInput
+        style={styles.input}
+        placeholder="Monthly Withdrawal"
+        keyboardType="numeric"
+        value={withdrawal}
+        onChangeText={setWithdrawal}
+      />
+
+      <TextInput
+        style={styles.input}
+        placeholder="Annual Return (%)"
+        keyboardType="numeric"
+        value={rate}
+        onChangeText={setRate}
+      />
+
+      <TextInput
+        style={styles.input}
+        placeholder="Time (Years)"
+        keyboardType="numeric"
+        value={years}
+        onChangeText={setYears}
+      />
+
+      <TouchableOpacity style={styles.btn} onPress={calculateSWP}>
+        <Text style={styles.btnText}>Calculate</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.resetBtn} onPress={resetAll}>
+        <Text style={styles.resetText}>Reset</Text>
+      </TouchableOpacity>
+
+      {finalValue !== null && (
+        <View style={styles.resultBox}>
+          <Text style={styles.resultText}>
+            Total Withdrawn: ₹ {totalWithdrawn}
+          </Text>
+          <Text style={styles.resultText}>
+            Final Balance: ₹ {finalValue}
+          </Text>
+        </View>
+      )}
+    </ScrollView>
   );
 }
-
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    padding: 20,
+    flexGrow: 1,
+    justifyContent: "center",
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  title: {
+    fontSize: 24,
+    textAlign: "center",
+    marginBottom: 20,
+    fontWeight: "bold",
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  input: {
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 12,
+  },
+  btn: {
+    backgroundColor: "#2e86de",
+    padding: 14,
+    borderRadius: 8,
+    alignItems: "center",
+    marginTop: 10,
+  },
+  btnText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+  resetBtn: {
+    borderWidth: 1,
+    borderColor: "#2e86de",
+    padding: 14,
+    borderRadius: 8,
+    alignItems: "center",
+    marginTop: 10,
+  },
+  resetText: {
+    color: "#2e86de",
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+  resultBox: {
+    marginTop: 20,
+    padding: 15,
+    borderRadius: 8,
+    backgroundColor: "#f1f2f6",
+  },
+  resultText: {
+    fontSize: 16,
+    marginBottom: 6,
+    fontWeight: "600",
   },
 });
+
+
